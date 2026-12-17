@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎰 Слоты Мечты 3 — Ставки активами</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow-x: hidden;
+    background: linear-gradient(-45deg, #ff0080, #7928ca, #00d4ff, #ffcc00, #ff0080, #00ff88);
+    background-size: 500% 500%;
+    animation: bgMove 10s ease infinite;
+    padding: 10px;
+  }
+  @keyframes bgMove {
+    0% { background-position: 0% 50%; }
+    25% { background-position: 100% 0%; }
+    50% { background-position: 100% 100%; }
+    75% { background-position: 0% 100%; }
+    100% { background-position: 0% 50%; }
+  }
+  .bg-bubbles { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .bg-bubbles span {
+    position: absolute; bottom: -150px; width: 80px; height: 80px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffffff, #ff6b9d 40%, rgba(255,107,157,0) 70%);
+    box-shadow: 0 0 40px rgba(255,255,255,0.6);
+    animation: floatUp 14s linear infinite; opacity: 0.7;
+  }
+  .bg-bubbles span:nth-child(1) { left: 8%; animation-duration: 11s; }
+  .bg-bubbles span:nth-child(2) { left: 24%; animation-duration: 16s; animation-delay: 2s; width: 50px; height: 50px; background: radial-gradient(circle at 30% 30%, #fff, #00d4ff 40%, transparent 70%); }
+  .bg-bubbles span:nth-child(3) { left: 44%; animation-duration: 13s; animation-delay: 4s; width: 100px; height: 100px; background: radial-gradient(circle at 30% 30%, #fff, #ffcc00 40%, transparent 70%); }
+  .bg-bubbles span:nth-child(4) { left: 64%; animation-duration: 18s; animation-delay: 1s; background: radial-gradient(circle at 30% 30%, #fff, #00ff88 40%, transparent 70%); }
+  .bg-bubbles span:nth-child(5) { left: 80%; animation-duration: 12s; animation-delay: 3s; width: 60px; height: 60px; background: radial-gradient(circle at 30% 30%, #fff, #7928ca 40%, transparent 70%); }
+  .bg-bubbles span:nth-child(6) { left: 92%; animation-duration: 15s; animation-delay: 5s; width: 45px; height: 45px; }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(1); opacity: 0.8; }
+    100% { transform: translateY(-120vh) scale(1.5); opacity: 0; }
+  }
+
+  .game {
+    position: relative; z-index: 1; width: 100%; max-width: 540px;
+    padding: 18px 12px 22px; border-radius: 22px;
+    background: rgba(25, 8, 50, 0.72); backdrop-filter: blur(12px);
+    border: 2px solid rgba(255, 215, 0, 0.8);
+    box-shadow: 0 0 50px rgba(255, 0, 200, 0.6), 0 0 90px rgba(0, 212, 255, 0.4), inset 0 0 30px rgba(255,255,255,0.1);
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 4px; font-size: 26px;
+    background: linear-gradient(90deg, #ffd700, #ff6b9d, #00d4ff, #ffd700);
+    background-size: 300% auto; -webkit-background-clip: text; background-clip: text;
+    color: transparent; animation: shine 2.5s linear infinite;
+    text-shadow: 0 0 20px rgba(255,255,255,0.4);
+  }
+  @keyframes shine { to { background-position: 300% center; } }
+
+  #budget {
+    font-size: 22px; font-weight: bold; color: #ffd700;
+    text-shadow: 0 0 15px rgba(255,215,0,1), 0 0 30px rgba(255,215,0,0.6);
+    margin-bottom: 8px; transition: transform 0.2s;
+  }
+  #budget.bump { animation: bump 0.4s ease; }
+  @keyframes bump { 0% { transform: scale(1); } 50% { transform: scale(1.25); color: #2ecc71; text-shadow: 0 0 25px #2ecc71; } 100% { transform: scale(1); } }
+  #budget.drop { animation: drop 0.4s ease; }
+  @keyframes drop { 0% { transform: scale(1); } 50% { transform: scale(0.9); color: #ff4d4d; text-shadow: 0 0 25px #ff4d4d; } 100% { transform: scale(1); } }
+
+  .machine-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .slot-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .reel {
+    font-size: 64px; aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #3b1f6e, #1a0a33);
+    border-radius: 16px; border: 2px solid rgba(255,215,0,0.6);
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.7), 0 0 18px rgba(255,215,0,0.35);
+    transition: filter 0.3s, box-shadow 0.3s, transform 0.2s;
+    user-select: none;
+  }
+  .reel.spinning { animation: spin 0.15s linear infinite; filter: blur(3px) brightness(1.4); box-shadow: 0 0 30px rgba(255,215,0,1); }
+  @keyframes spin { 0% { transform: translateY(0); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
+  .reel.stopped { animation: stopBounce 0.35s ease; }
+  @keyframes stopBounce { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .reel.win { animation: winPulse 0.6s ease; box-shadow: 0 0 40px rgba(46,255,150,1), inset 0 0 20px rgba(46,255,150,0.5); border-color: #2ecc71; }
+  @keyframes winPulse { 0% { transform: scale(1); } 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  .reel.lose { box-shadow: 0 0 28px rgba(255,60,60,0.9), inset 0 0 20px rgba(255,60,60,0.4); border-color: #ff3c3c; }
+  .slot-grid.shake { animation: shake 0.5s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px) rotate(-1.5deg); }
+    40% { transform: translateX(8px) rotate(1.5deg); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+
+  .lever-wrap {
+    width: 70px; height: 170px; position: relative; flex-shrink: 0;
+    display: flex; align-items: flex-end; justify-content: center; cursor: pointer;
+  }
+  .lever-base {
+    position: absolute; bottom: 0; width: 54px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 30%, #888, #333 70%);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.4);
+  }
+  .lever-pivot {
+    position: absolute; bottom: 12px; width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, #ddd, #555); z-index: 3; box-shadow: 0 0 8px rgba(0,0,0,0.8);
+  }
+  .lever-arm {
+    position: absolute; bottom: 20px; width: 8px; height: 110px;
+    background: linear-gradient(90deg, #bbb, #fff, #999);
+    border-radius: 4px; transform-origin: bottom center; transform: rotate(0deg);
+    transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); z-index: 2;
+    box-shadow: 0 0 10px rgba(255,255,255,0.6);
+  }
+  .lever-knob {
+    position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+    width: 28px; height: 28px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff9a9a, #ff1a1a 60%, #8b0000);
+    box-shadow: 0 0 20px rgba(255,40,40,0.9), inset 0 -3px 6px rgba(0,0,0,0.5);
+  }
+  .lever-arm.pulled { transform: rotate(75deg); }
+  .lever-wrap:active .lever-knob { box-shadow: 0 0 35px rgba(255,80,80,1), inset 0 -3px 6px rgba(0,0,0,0.5); }
+
+  .bet-input { margin: 8px 0; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  input[type="number"] {
+    font-size: 17px; padding: 6px; width: 100px; text-align: center;
+    border-radius: 8px; border: 1px solid #ffd700; background: #1b0f33; color: #fff;
+  }
+  button {
+    padding: 11px 22px; font-size: 17px; cursor: pointer;
+    background: linear-gradient(180deg, #ffe14d, #ffb400 60%, #e69500);
+    border: none; border-radius: 12px; margin: 6px 4px;
+    color: #2b1b00; font-weight: bold;
+    box-shadow: 0 4px 0 #a06c00, 0 0 25px rgba(255,200,0,0.8);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a06c00; }
+  button:disabled { background: #555; box-shadow: none; color: #999; cursor: not-allowed; transform: none; }
+  #restartBtn {
+    display: none; background: linear-gradient(180deg, #ff6b6b, #e74c3c 60%, #b03a2e);
+    box-shadow: 0 4px 0 #7b241c, 0 0 25px rgba(255,60,60,0.8); color: #fff;
+  }
+  #depBtn {
+    background: linear-gradient(180deg, #6bffb0, #1ecc7a 60%, #0a8a4a);
+    box-shadow: 0 4px 0 #076b36, 0 0 25px rgba(50,255,150,0.8);
+    color: #002b14;
+  }
+  #withdrawBtn {
+    background: linear-gradient(180deg, #ff9a9e, #f6416c 60%, #c0244e);
+    box-shadow: 0 4px 0 #7b1230, 0 0 25px rgba(255,60,120,0.8);
+    color: #fff;
+  }
+  #result {
+    margin-top: 12px; font-size: 19px; min-height: 30px; font-weight: bold; transition: color 0.3s;
+  }
+  #result.win { color: #2ecc71; text-shadow: 0 0 15px #2ecc71; }
+  #result.lose { color: #ff4d4d; text-shadow: 0 0 15px #ff4d4d; }
+  .owned-info { margin-top: 10px; font-size: 13px; color: #9ff; min-height: 18px; }
+
+  .modal {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.75); align-items: center; justify-content: center; padding: 10px;
+  }
+  .modal.show { display: flex; }
+  .modal-content {
+    background: rgba(30, 12, 60, 0.98);
+    border: 2px solid #ffd700; border-radius: 20px;
+    padding: 16px; width: 100%; max-width: 460px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 0 60px rgba(255,0,200,0.7);
+  }
+  .modal-content h2 { margin: 0 0 10px; font-size: 20px; color: #ffd700; text-align: center; }
+
+  .asset-list { display: flex; flex-direction: column; gap: 8px; }
+  .asset-item {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,215,0,0.35);
+    border-radius: 12px; padding: 10px;
+  }
+  .asset-item input[type="checkbox"] { width: 22px; height: 22px; accent-color: #ffd700; flex-shrink: 0; }
+  .asset-item label { flex: 1; text-align: left; font-size: 15px; }
+  .asset-item .count { font-size: 13px; color: #ffd700; }
+  .asset-item .restore-btn {
+    padding: 4px 8px; font-size: 12px; margin: 0;
+    background: linear-gradient(180deg, #ff6b6b, #e74c3c 60%, #b03a2e);
+    box-shadow: 0 2px 0 #7b241c; color: #fff;
+  }
+
+  .people-block {
+    margin-top: 12px; background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,215,0,0.35); border-radius: 12px; padding: 10px;
+    text-align: left;
+  }
+  .people-block label { font-size: 14px; color: #ffd700; display: block; margin-bottom: 6px; }
+  .people-block input[type="number"] { width: 100%; font-size: 16px; }
+  .people-block input[type="range"] { width: 100%; margin-top: 8px; accent-color: #ffd700; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .modal-actions button { flex: 1; margin: 0; }
+
+  .confetti {
+    position: fixed; top: -10px; width: 10px; height: 20px; z-index: 10;
+    pointer-events: none; opacity: 0.95; animation: fall linear forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+  }
+  .flash {
+    position: fixed; inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.95), rgba(255,215,0,0.5), transparent);
+    z-index: 9; pointer-events: none; animation: flashFade 0.7s ease forwards;
+  }
+  @keyframes flashFade { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* ===== УВЕДОМЛЕНИЕ СБЕРБАНКА ===== */
+  #sberToast {
+    position: fixed; top: -150px; left: 50%; transform: translateX(-50%);
+    background: #ffffff; color: #111;
+    border-radius: 16px; padding: 12px 16px;
+    width: 92%; max-width: 380px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    z-index: 500;
+    display: flex; align-items: center; gap: 12px;
+    transition: top 0.5s cubic-bezier(.34,1.56,.64,1);
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  #sberToast.show { top: 20px; }
+  .sber-icon {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(135deg, #21a038, #0f7a2a);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 22px; flex-shrink: 0;
+  }
+  .sber-text { text-align: left; flex: 1; }
+  .sber-title { font-size: 13px; color: #21a038; font-weight: bold; }
+  .sber-msg { font-size: 14px; color: #111; margin-top: 2px; }
+  .sber-msg b { color: #21a038; }
+</style>
+</head>
+<body>
+
+<div class="bg-bubbles">
+  <span></span><span></span><span></span><span></span><span></span><span></span>
+</div>
+
+<!-- Уведомление Сбера -->
+<div id="sberToast">
+  <div class="sber-icon">✔</div>
+  <div class="sber-text">
+    <div class="sber-title">Сбербанк Онлайн</div>
+    <div class="sber-msg" id="sberMsg">Вам переведено <b>0 ₽</b> от Депалки</div>
+  </div>
+</div>
+
+<div class="game">
+  <h1>🎰 Слоты Мечты 3</h1>
+  <div id="budget">Бюджет: 500 ₽</div>
+
+  <div class="machine-wrap">
+    <div class="slot-grid" id="slotGrid">
+      <div class="reel">❓</div>
+      <div class="reel">❓</div>
+      <div class="reel">❓</div>
+    </div>
+
+    <div class="lever-wrap" id="lever" onclick="spin()">
+      <div class="lever-base"></div>
+      <div class="lever-pivot"></div>
+      <div class="lever-arm" id="leverArm">
+        <div class="lever-knob"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bet-input">
+    <label>Ставка (₽):</label>
+    <input type="number" id="bet" value="100" min="1" max="10000">
+  </div>
+
+  <div>
+    <button id="depBtn" onclick="openDepModal()">💼 Деп</button>
+    <button id="withdrawBtn" onclick="openWithdrawModal()">💸 Вывод</button>
+    <button id="restartBtn" onclick="restart()">Заново</button>
+  </div>
+  <p id="result"></p>
+  <div class="owned-info" id="ownedInfo"></div>
+</div>
+
+<!-- Модальное окно «Деп» -->
+<div class="modal" id="depModal">
+  <div class="modal-content">
+    <h2>💼 Что поставить на кон?</h2>
+    <div class="asset-list" id="assetList"></div>
+
+    <div class="people-block">
+      <label>👥 Люди (сколько есть — можно ставить любое число):</label>
+      <input type="number" id="peopleInput" value="0" min="0">
+      <input type="range" id="peopleRange" value="0" min="0" step="1000000">
+      <div class="count" id="peoplePreview">0 человек</div>
+    </div>
+
+    <div class="modal-actions">
+      <button onclick="closeDepModal()">Отмена</button>
+      <button onclick="applyBet()">Сделать ставку</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно «Вывод» -->
+<div class="modal" id="withdrawModal">
+  <div class="modal-content">
+    <h2>💸 Сколько вывести?</h2>
+    <div class="people-block">
+      <label>Сумма вывода (от 1 до всего бюджета):</label>
+      <input type="number" id="withdrawInput" value="0" min="1">
+      <input type="range" id="withdrawRange" value="0" min="1">
+      <div class="count" id="withdrawPreview">0 ₽</div>
+    </div>
+    <div class="modal-actions">
+      <button onclick="closeWithdrawModal()">Отмена</button>
+      <button onclick="confirmWithdraw()">Вывести</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const symbolMultipliers = {
+    '🍒': 5, '🍋': 6, '🍉': 7, '🍇': 8, '🔔': 10, '⭐': 12,
+    '🍀': 15, '🎁': 20, '💎': 30, '🃏': 40, '👑': 50, '7️⃣': 100
+  };
+  const symbols = Object.keys(symbolMultipliers);
+  const reels = document.querySelectorAll('.reel');
+  const slotGrid = document.getElementById('slotGrid');
+  const resultEl = document.getElementById('result');
+  const budgetEl = document.getElementById('budget');
+  const restartBtn = document.getElementById('restartBtn');
+  const betInput = document.getElementById('bet');
+  const leverArm = document.getElementById('leverArm');
+  const ownedInfo = document.getElementById('ownedInfo');
+
+  const START_PEOPLE = 8000000000;
+  const DEMO_BONUS = 100000000;
+
+  let budget = 500;
+  let spinning = false;
+  let gameOver = false;
+
+  const assets = {
+    apartment:  { name: 'Квартира',        emoji: '🏢', count: 1, price: 1000 },
+    car:        { name: 'Машина',          emoji: '🚗', count: 1, price: 2000 },
+    hospital:   { name: 'Больница',        emoji: '🏥', count: 1, price: 10000 },
+    orphanage:  { name: 'Детский дом',     emoji: '🏠', count: 1, price: 8000 },
+    nursing:    { name: 'Дом престарелых', emoji: '🏡', count: 1, price: 8000 },
+    house:      { name: 'Дом',             emoji: '🏘', count: 1, price: 5000 },
+    city:       { name: 'Город',           emoji: '🏙', count: 1, price: 50000 },
+    country:    { name: 'Страна',          emoji: '🌍', count: 1, price: 100000 }
+  };
+
+  let people = START_PEOPLE;
+  let currentBetAssets = [];
+  let currentBetPeople = 0;
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, duration, type = 'sine', volume = 0.15, delay = 0) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq; gain.gain.value = volume;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const start = audioCtx.currentTime + delay;
+    osc.start(start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    osc.stop(start + duration);
+  }
+  function soundSpin() { playTone(220,0.08,'square',0.07,0); playTone(330,0.08,'square',0.07,0.1); playTone(440,0.08,'square',0.07,0.2); }
+  function soundStop() { playTone(520,0.06,'square',0.1,0); }
+  function soundWin() { playTone(523,0.15,'triangle',0.2,0); playTone(659,0.15,'triangle',0.2,0.15); playTone(784,0.25,'triangle',0.2,0.3); }
+  function soundJackpot() { [523,659,784,1047].forEach((f,i)=>playTone(f,0.2,'triangle',0.25,i*0.12)); [523,659,784,1047].forEach((f,i)=>playTone(f*1.5,0.2,'sine',0.15,0.6+i*0.12)); }
+  function soundLose() { playTone(300,0.2,'sawtooth',0.12,0); playTone(200,0.3,'sawtooth',0.12,0.2); }
+
+  function updateBudget() {
+    budgetEl.innerText = `Бюджет: ${budget} ₽`;
+    updateOwnedInfo();
+  }
+
+  function updateOwnedInfo() {
+    const parts = [];
+    for (const k in assets) {
+      parts.push(`${assets[k].emoji} ${assets[k].name}: ${assets[k].count}`);
+    }
+    parts.push(`👥 Люди: ${people.toLocaleString('ru-RU')}`);
+    ownedInfo.innerText = 'У тебя: ' + parts.join(' | ');
+  }
+
+  function animateBudget(cls) {
+    budgetEl.classList.remove('bump', 'drop');
+    void budgetEl.offsetWidth;
+    budgetEl.classList.add(cls);
+  }
+
+  function resetReels() {
+    reels.forEach(r => { r.innerText = '❓'; r.classList.remove('win', 'lose', 'spinning', 'stopped'); });
+  }
+
+  function pullLever() {
+    leverArm.classList.add('pulled');
+    setTimeout(() => leverArm.classList.remove('pulled'), 500);
+  }
+
+  function generateResult() {
+    const r = Math.random();
+    if (r < 1 / 3) {
+      const s = symbols[Math.floor(Math.random() * symbols.length)];
+      return [s, s, s];
+    } else if (r < 2 / 3) {
+      const s = symbols[Math.floor(Math.random() * symbols.length)];
+      let other;
+      do { other = symbols[Math.floor(Math.random() * symbols.length)]; } while (other === s);
+      const pos = Math.floor(Math.random() * 3);
+      const arr = [s, s, s]; arr[pos] = other; return arr;
+    } else {
+      const shuffled = [...symbols].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, 3);
+    }
+  }
+
+  function stopReel(idx, value) {
+    reels[idx].classList.remove('spinning');
+    reels[idx].innerText = value;
+    reels[idx].classList.add('stopped');
+    soundStop();
+    setTimeout(() => reels[idx].classList.remove('stopped'), 350);
+  }
+
+  // ===== Деп =====
+  function openDepModal() {
+    if (spinning || gameOver) return;
+    renderAssetList();
+    const maxPeople = Math.max(0, people);
+    const input = document.getElementById('peopleInput');
+    const range = document.getElementById('peopleRange');
+    input.max = maxPeople;
+    range.max = maxPeople;
+    range.step = maxPeople > 1000000 ? Math.floor(maxPeople / 1000) : 1;
+    input.value = 0;
+    range.value = 0;
+    document.getElementById('peoplePreview').innerText = '0 человек';
+    document.getElementById('depModal').classList.add('show');
+  }
+
+  function renderAssetList() {
+    const list = document.getElementById('assetList');
+    list.innerHTML = '';
+    for (const k in assets) {
+      const a = assets[k];
+      const div = document.createElement('div');
+      div.className = 'asset-item';
+      const canRestore = a.count === 0 && budget >= a.price;
+      div.innerHTML = `
+        <input type="checkbox" id="chk_${k}" ${a.count > 0 ? '' : 'disabled'}>
+        <label for="chk_${k}">${a.emoji} ${a.name}</label>
+        <span class="count">${a.count} шт.</span>
+        ${a.count === 0 ? `<button class="restore-btn" onclick="restoreAsset('${k}')" ${canRestore ? '' : 'disabled'}>+ ${a.price}₽</button>` : ''}
+      `;
+      list.appendChild(div);
+    }
+  }
+
+  function restoreAsset(key) {
+    const a = assets[key];
+    if (!a || a.count > 0) return;
+    if (budget < a.price) {
+      alert('Недостаточно денег для восстановления!');
+      return;
+    }
+    budget -= a.price;
+    a.count += 1;
+    updateBudget();
+    renderAssetList();
+    spawnConfetti(10);
+    soundWin();
+  }
+
+  function closeDepModal() {
+    document.getElementById('depModal').classList.remove('show');
+  }
+
+  document.getElementById('peopleInput').addEventListener('input', e => {
+    let v = parseInt(e.target.value) || 0;
+    v = Math.max(0, Math.min(people, v));
+    e.target.value = v;
+    document.getElementById('peopleRange').value = v;
+    document.getElementById('peoplePreview').innerText = v.toLocaleString('ru-RU') + ' человек';
+  });
+  document.getElementById('peopleRange').addEventListener('input', e => {
+    const v = parseInt(e.target.value) || 0;
+    document.getElementById('peopleInput').value = v;
+    document.getElementById('peoplePreview').innerText = v.toLocaleString('ru-RU') + ' человек';
+  });
+
+  function applyBet() {
+    const selected = [];
+    for (const k in assets) {
+      const chk = document.getElementById('chk_' + k);
+      if (chk && chk.checked) selected.push(k);
+    }
+    const p = parseInt(document.getElementById('peopleInput').value) || 0;
+
+    if (selected.length === 0 && p === 0) {
+      alert('Выбери хотя бы один актив или людей!');
+      return;
+    }
+    if (p > people) {
+      alert('У тебя столько людей нет!');
+      return;
+    }
+
+    selected.forEach(k => { assets[k].count -= 1; });
+    people -= p;
+    currentBetAssets = selected;
+    currentBetPeople = p;
+
+    closeDepModal();
+    updateOwnedInfo();
+
+    resultEl.innerText = `💼 На кону: ${selected.map(k => assets[k].emoji + assets[k].name).join(', ')}${p ? ' + ' + p.toLocaleString('ru-RU') + ' людей' : ''}`;
+    resultEl.className = 'win';
+    spin();
+  }
+
+  // ===== Вывод =====
+  function openWithdrawModal() {
+    if (spinning || gameOver) return;
+    if (budget <= 0) {
+      alert('У тебя нет денег для вывода!');
+      return;
+    }
+    const input = document.getElementById('withdrawInput');
+    const range = document.getElementById('withdrawRange');
+    input.max = budget;
+    range.max = budget;
+    range.step = budget > 1000 ? Math.floor(budget / 100) : 1;
+    input.value = budget;
+    range.value = budget;
+    document.getElementById('withdrawPreview').innerText = budget.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('withdrawModal').classList.add('show');
+  }
+  function closeWithdrawModal() {
+    document.getElementById('withdrawModal').classList.remove('show');
+  }
+  document.getElementById('withdrawInput').addEventListener('input', e => {
+    let v = parseInt(e.target.value) || 0;
+    v = Math.max(0, Math.min(budget, v));
+    e.target.value = v;
+    document.getElementById('withdrawRange').value = v;
+    document.getElementById('withdrawPreview').innerText = v.toLocaleString('ru-RU') + ' ₽';
+  });
+  document.getElementById('withdrawRange').addEventListener('input', e => {
+    const v = parseInt(e.target.value) || 0;
+    document.getElementById('withdrawInput').value = v;
+    document.getElementById('withdrawPreview').innerText = v.toLocaleString('ru-RU') + ' ₽';
+  });
+
+  function confirmWithdraw() {
+    const amount = parseInt(document.getElementById('withdrawInput').value) || 0;
+    if (amount <= 0) { alert('Введи сумму больше 0'); return; }
+    if (amount > budget) { alert('У тебя нет столько денег!'); return; }
+    closeWithdrawModal();
+    showSberToast(amount);
+    spawnConfetti(20);
+    // деньги НЕ списываем — это шутка! или списываем? Оставим как перевод-уведомление.
+  }
+
+  function showSberToast(amount) {
+    const toast = document.getElementById('sberToast');
+    document.getElementById('sberMsg').innerHTML =
+      `Вам переведено <b>${amount.toLocaleString('ru-RU')} ₽</b> от Депалки`;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 4000);
+  }
+
+  function finishSpin(values, bet) {
+    const [s1, s2, s3] = values;
+    let winnings = 0;
+    let isWin = false;
+    let mult = 1;
+
+    if (s1 === s2 && s2 === s3) {
+      mult = symbolMultipliers[s1] || 10;
+      winnings = bet * mult;
+      isWin = true;
+      resultEl.innerText = `🎉 ДЖЕКПОТ ${s1} ×${mult}! +${winnings} ₽`;
+      resultEl.className = 'win';
+      reels.forEach(r => r.classList.add('win'));
+      soundJackpot();
+      triggerFlash();
+      spawnConfetti(mult >= 30 ? 150 : 80);
+      animateBudget('bump');
+    } else if (s1 === s2 || s2 === s3 || s1 === s3) {
+      const matched = (s1 === s2) ? s1 : (s2 === s3 ? s2 : s1);
+      const baseMult = symbolMultipliers[matched] || 2;
+      mult = Math.max(1, Math.round(baseMult / 2));
+      winnings = bet * mult;
+      isWin = true;
+      resultEl.innerText = `🙂 2× ${matched} (×${mult})! +${winnings} ₽`;
+      resultEl.className = 'win';
+      if (s1 === s2) { reels[0].classList.add('win'); reels[1].classList.add('win'); }
+      else if (s2 === s3) { reels[1].classList.add('win'); reels[2].classList.add('win'); }
+      else { reels[0].classList.add('win'); reels[2].classList.add('win'); }
+      soundWin();
+      spawnConfetti(25);
+      animateBudget('bump');
+    } else {
+      resultEl.innerText = `😢 Проигрыш -${bet} ₽`;
+      resultEl.className = 'lose';
+      slotGrid.classList.add('shake');
+      reels.forEach(r => r.classList.add('lose'));
+      soundLose();
+      animateBudget('drop');
+    }
+
+    if (isWin) {
+      currentBetAssets.forEach(k => { assets[k].count += 1 + mult; });
+      people = people + currentBetPeople + currentBetPeople * Math.max(1, mult);
+      if (currentBetAssets.length || currentBetPeople) {
+        resultEl.innerText += ` | 🎁 Активы возвращены и увеличены, люди умножены`;
+      }
+    } else {
+      if (currentBetAssets.length || currentBetPeople) {
+        resultEl.innerText += ` | 💀 Активы сгорели${currentBetPeople ? ', люди потеряны' : ''}`;
+      }
+    }
+    currentBetAssets = [];
+    currentBetPeople = 0;
+
+    if (people <= 0) {
+      people = DEMO_BONUS;
+      resultEl.innerText += ` | 👶 Демографический бонус: +${DEMO_BONUS.toLocaleString('ru-RU')} людей!`;
+    }
+
+    budget += winnings;
+    updateBudget();
+
+    spinning = false;
+
+    if (budget <= 0 && Object.values(assets).every(a => !a.count) && people === 0) {
+      budget = 0; updateBudget();
+      restartBtn.style.display = 'inline-block';
+      resultEl.innerText = '💸 Всё проиграно!';
+      resultEl.className = 'lose';
+    }
+  }
+
+  function spin() {
+    if (spinning || gameOver) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const bet = parseInt(betInput.value) || 0;
+    if (bet <= 0) { resultEl.innerText = 'Введите ставку больше 0'; resultEl.className = 'lose'; return; }
+    if (bet > budget) { resultEl.innerText = 'Недостаточно денег!'; resultEl.className = 'lose'; return; }
+
+    spinning = true;
+    resultEl.innerText = '';
+    resultEl.className = '';
+    slotGrid.classList.remove('shake');
+    reels.forEach(r => r.classList.remove('win', 'lose', 'stopped'));
+    reels.forEach(r => r.classList.add('spinning'));
+    soundSpin();
+    pullLever();
+
+    budget -= bet;
+    updateBudget();
+
+    const values = generateResult();
+    setTimeout(() => stopReel(0, values[0]), 700);
+    setTimeout(() => stopReel(1, values[1]), 1300);
+    setTimeout(() => {
+      stopReel(2, values[2]);
+      setTimeout(() => finishSpin(values, bet), 400);
+    }, 1900);
+  }
+
+  function restart() {
+    budget = 500; gameOver = false; spinning = false;
+    people = START_PEOPLE; currentBetAssets = []; currentBetPeople = 0;
+    for (const k in assets) assets[k].count = 1;
+    updateBudget();
+    resultEl.innerText = ''; resultEl.className = '';
+    resetReels();
+    slotGrid.classList.remove('shake');
+    restartBtn.style.display = 'none';
+    betInput.value = 100;
+  }
+
+  function triggerFlash() {
+    const flash = document.createElement('div'); flash.className = 'flash';
+    document.body.appendChild(flash); setTimeout(() => flash.remove(), 750);
+  }
+
+  function spawnConfetti(count) {
+    const colors = ['#ffd700', '#ff3c3c', '#2ecc71', '#00d4ff', '#c56bff', '#ff6b9d'];
+    for (let i = 0; i < count; i++) {
+      const c = document.createElement('div'); c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+      c.style.animationDelay = Math.random() * 0.3 + 's';
+      c.style.width = (6 + Math.random() * 8) + 'px';
+      c.style.height = (12 + Math.random() * 10) + 'px';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3500);
+    }
+  }
+
+  updateBudget();
+</script>
+</body>
+</html>
